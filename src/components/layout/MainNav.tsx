@@ -12,6 +12,12 @@ interface ToolItem {
   description: string;
 }
 
+const HR_PORTAL_ORIGIN = (
+  process.env.NEXT_PUBLIC_TJAP_HR_ORIGIN?.trim() || 'https://hr.thejobapplicantperspective.com'
+).replace(/\/+$/, '');
+
+const HR_LOGIN_HREF = `${HR_PORTAL_ORIGIN}/login`;
+
 const JOB_APP_TOOLS: ToolItem[] = [
   {
     title: 'Career Fairs',
@@ -144,7 +150,7 @@ export const MainNav = ({ className = '', onItemClick, isMobile = false }: MainN
           {/* Employer Login CTA */}
           <li className="pt-4">
             <Link
-              href="https://hr.thejobapplicantperspective.com/login"
+              href={HR_LOGIN_HREF}
               target="_blank"
               rel="noopener noreferrer"
               onClick={handleLinkClick}
@@ -235,7 +241,7 @@ export const MainNav = ({ className = '', onItemClick, isMobile = false }: MainN
         {/* Employer Action */}
         <li>
           <Link
-            href="https://hr.thejobapplicantperspective.com/login"
+            href={HR_LOGIN_HREF}
             target="_blank"
             rel="noopener noreferrer"
             className="focus-visible:outline-none"
