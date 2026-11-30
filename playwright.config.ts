@@ -21,7 +21,7 @@ export default defineConfig({
 
   use: {
     baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000',
-    colorScheme: 'dark',
+    colorScheme: 'light',
 
     // Negative space & diagnostic trace capture
     trace: 'retain-on-failure',
@@ -47,5 +47,9 @@ export default defineConfig({
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,
+    env: {
+      ...process.env,
+      USE_STORYBLOK_FIXTURES: 'true',
+    },
   },
 });
