@@ -4,7 +4,8 @@ import { useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { getAdminApiBaseUrl, persistAdminSession } from '@/lib/api/adminSession';
 import { AdminLoginResponseSchema } from '@/lib/dto/adminPortal';
 
@@ -73,33 +74,53 @@ export const AdminLoginForm = ({ logoSrc = '/logosm.svg' }: AdminLoginFormProps)
   };
 
   return (
-    <div className="relative min-h-screen w-full bg-[#F8FAFC]">
+    <div className="from-accent-bg/40 via-background to-background relative flex min-h-screen w-full flex-col overflow-hidden bg-gradient-to-b">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-[#0D3276]"
+        className="bg-primary/5 pointer-events-none absolute top-24 -left-16 h-56 w-56 rotate-12 rounded-3xl blur-2xl md:h-72 md:w-72"
+      />
+      <div
+        aria-hidden="true"
+        className="bg-accent-text/5 pointer-events-none absolute right-0 bottom-16 h-64 w-64 -rotate-12 rounded-3xl blur-2xl md:h-80 md:w-80"
       />
 
-      <header className="relative z-10 mx-auto flex w-full justify-center px-[5vw] py-10 md:fixed md:justify-start">
-        <Link
-          href="/"
-          className="inline-flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-        >
-          <Image
-            src={logoSrc}
-            alt="The Job Applicant Perspective Admin"
-            width={247}
-            height={41}
-            priority
-            className="h-auto w-[220px] md:w-[247px]"
-          />
-        </Link>
+      <header className="border-border/60 bg-background/80 relative z-10 w-full border-b backdrop-blur-sm">
+        <div className="px-gutter mx-auto flex max-w-7xl items-center justify-between py-5 lg:py-6">
+          <Link
+            href="/"
+            aria-label="The Job Applicant Perspective Admin Home"
+            className="focus-visible:ring-focus-ring focus-visible:ring-offset-background rounded-md focus-visible:ring-3 focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            <Image
+              src={logoSrc}
+              alt="The Job Applicant Perspective Admin"
+              width={247}
+              height={41}
+              priority
+              className="h-auto w-[160px] lg:w-[220px]"
+            />
+          </Link>
+
+          <span className="border-border bg-accent-bg text-accent-text inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold tracking-wide uppercase">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Admin Governance
+          </span>
+        </div>
       </header>
 
-      <main className="relative z-10 flex min-h-[calc(100vh-121px)] w-full items-end md:grid md:min-h-screen md:place-items-center md:px-4">
-        <div className="w-full rounded-t-2xl bg-white px-[5vw] pt-10 pb-16 shadow-[0_8px_30px_rgba(0,0,0,0.08)] md:w-[570px] md:rounded-2xl md:px-16 md:py-12">
-          <h1 className="text-center text-2xl font-bold tracking-tight text-[#111827]">
-            Admin Login
-          </h1>
+      <main className="px-gutter relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center justify-center py-10 md:py-16">
+        <div className="border-border bg-background w-full max-w-[520px] rounded-2xl border p-6 shadow-sm sm:p-10 md:p-12">
+          <div className="text-center">
+            <p className="text-primary text-xs font-bold tracking-widest uppercase">
+              Restricted Platform Moderation
+            </p>
+            <h1 className="text-foreground mt-2 font-extrabold tracking-tight text-[var(--text-fluid-2xl)]">
+              Admin Login
+            </h1>
+            <p className="text-muted-foreground mt-2 text-[var(--text-fluid-sm)]">
+              Sign in with your provisioned administrator credentials.
+            </p>
+          </div>
 
           {errorMessage && (
             <div
@@ -111,31 +132,38 @@ export const AdminLoginForm = ({ logoSrc = '/logosm.svg' }: AdminLoginFormProps)
             </div>
           )}
 
-          <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-4">
-            <div className="flex w-full flex-col">
-              <label htmlFor="admin-login-email" className="text-base font-medium text-[#374151]">
+          <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-5">
+            <div className="flex w-full flex-col gap-1.5">
+              <label htmlFor="admin-login-email" className="text-foreground text-sm font-semibold">
                 Email
+                <span className="ml-1 text-red-600" aria-hidden="true">
+                  *
+                </span>
               </label>
               <input
                 id="admin-login-email"
                 name="email"
                 type="email"
                 autoComplete="email"
+                placeholder="admin@thejobapplicantperspective.com"
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="mt-1 rounded-lg border border-[#D1D5DB] bg-white p-4 text-base text-[#111827] transition-colors focus:border-[#0D3276] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D3276]"
+                className="border-border bg-background text-foreground placeholder:text-muted-foreground focus:border-primary focus-visible:ring-focus-ring focus-visible:ring-offset-background min-h-12 w-full rounded-md border px-4 py-3 text-base transition-colors focus-visible:ring-3 focus-visible:ring-offset-2 focus-visible:outline-none"
               />
             </div>
 
-            <div className="flex w-full flex-col">
+            <div className="flex w-full flex-col gap-1.5">
               <label
                 htmlFor="admin-login-password"
-                className="text-base font-medium text-[#374151]"
+                className="text-foreground text-sm font-semibold"
               >
                 Password
+                <span className="ml-1 text-red-600" aria-hidden="true">
+                  *
+                </span>
               </label>
-              <div className="relative mt-1 w-full">
+              <div className="relative w-full">
                 <input
                   id="admin-login-password"
                   name="password"
@@ -144,14 +172,14 @@ export const AdminLoginForm = ({ logoSrc = '/logosm.svg' }: AdminLoginFormProps)
                   required
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className="w-full rounded-lg border border-[#D1D5DB] bg-white p-4 pr-12 text-base text-[#111827] transition-colors focus:border-[#0D3276] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D3276]"
+                  className="border-border bg-background text-foreground placeholder:text-muted-foreground focus:border-primary focus-visible:ring-focus-ring focus-visible:ring-offset-background min-h-12 w-full rounded-md border px-4 py-3 pr-12 text-base transition-colors focus-visible:ring-3 focus-visible:ring-offset-2 focus-visible:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-2 text-[#595959] hover:text-[#0D3276] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D3276]"
+                  className="text-muted-foreground hover:text-primary focus-visible:ring-focus-ring focus-visible:ring-offset-background absolute top-1/2 right-2 inline-flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-md p-2 transition-colors focus-visible:ring-3 focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
                   {showPassword ? (
                     <EyeOff className="h-5 w-5" aria-hidden="true" />
@@ -162,22 +190,15 @@ export const AdminLoginForm = ({ logoSrc = '/logosm.svg' }: AdminLoginFormProps)
               </div>
             </div>
 
-            <div className="w-full text-end">
-              <Link
-                href="/verify"
-                className="rounded text-base font-bold text-[#0D3276] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D3276]"
-              >
-                Forgot password?
-              </Link>
-            </div>
-
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              size="lg"
               disabled={isSubmitting}
-              className="mt-2 w-full rounded-lg bg-[#0D3276] px-6 py-4 text-base font-bold text-white transition-colors hover:bg-[#081F48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D3276] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 w-full"
             >
               {isSubmitting ? 'Logging in...' : 'Login'}
-            </button>
+            </Button>
           </form>
         </div>
       </main>
