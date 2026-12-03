@@ -40,6 +40,7 @@ export const HeroSection = React.forwardRef<HTMLElement, HeroSectionProps>(
         className={`border-border from-accent-bg/30 via-background to-background relative w-full overflow-hidden border-b bg-gradient-to-b ${className}`.trim()}
         {...props}
       >
+        {/* Atmospheric Floating Diamond Accents (Decorative Telemetry) */}
         <div
           aria-hidden="true"
           className="bg-primary/5 pointer-events-none absolute top-24 -left-12 h-48 w-48 rotate-12 rounded-3xl blur-2xl md:top-20 md:left-8 md:h-64 md:w-64"
@@ -50,15 +51,15 @@ export const HeroSection = React.forwardRef<HTMLElement, HeroSectionProps>(
         />
 
         <div className="px-gutter pb-section relative mx-auto flex w-full max-w-7xl items-center justify-center pt-28 sm:pt-32 md:pt-40">
-          <div className="mx-auto w-full max-w-3xl text-center">
+          <div className="mx-auto w-full max-w-[699px] text-center">
             <h1
               id="hero-heading"
-              className="text-foreground leading-tight font-extrabold tracking-tight text-[var(--text-fluid-hero)]"
+              className="text-[32px] leading-[46px] font-bold tracking-[-0.02em] text-[#121212] lg:text-[64px] lg:leading-[92px]"
             >
               {headline}
             </h1>
 
-            <p className="text-muted-foreground mx-auto mt-6 max-w-2xl leading-relaxed text-[var(--text-fluid-lg)]">
+            <p className="mx-auto mt-2 max-w-[699px] text-[14px] leading-relaxed font-normal text-[#434343] lg:text-[18px]">
               {description}
             </p>
 
