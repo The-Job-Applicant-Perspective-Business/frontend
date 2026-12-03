@@ -277,7 +277,7 @@ export const TabbedInterface = ({
 
   return (
     <section aria-label="Job Search and Hiring Feedback" className={`w-full ${className}`.trim()}>
-      <div className="mx-auto -mt-[26px] flex w-full flex-col items-center justify-center">
+      <div className="relative z-20 mx-auto -mt-[26px] flex w-full flex-col items-center justify-center">
         {/* Tab Selection Header */}
         <div
           role="tablist"

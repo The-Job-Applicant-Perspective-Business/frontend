@@ -52,7 +52,6 @@ const resolveAssetUrl = (asset?: string | StoryblokAsset): string | undefined =>
 };
 
 export const HomeContent = ({ blok }: HomeContentProps) => {
-  // Normalize Storyblok JobBoard items to strict LocalJobItem shape
   const formattedJobs: LocalJobItem[] | undefined = blok.JobBoard?.map((item) => ({
     title: item.Name,
     href: item.Link,
@@ -66,13 +65,15 @@ export const HomeContent = ({ blok }: HomeContentProps) => {
     <div
       {...storyblokEditable(blok)}
       data-testid="storyblok-home-content-container"
-      className="flex w-full flex-col"
+      className="bg-background text-foreground flex w-full flex-col"
     >
       {/* 1. Hero Section */}
       {blok.Title && <HeroSection headline={blok.Title} description={blok.Description} />}
 
       {/* 2. Classified vs. Hiring Feedback Search Interface */}
-      <TabbedInterface defaultTab="classified" />
+      <div className="px-gutter relative z-20 mx-auto w-full max-w-7xl">
+        <TabbedInterface defaultTab="classified" />
+      </div>
 
       {/* 3. Promotional Dual-Asset Banner */}
       <PromoBanner mobileImageSrc={mobileBanner} desktopImageSrc={desktopBanner} />
