@@ -84,11 +84,11 @@ export const EventDirectoryContent: React.FC<EventDirectoryContentProps> = ({ bl
     <div
       {...storyblokEditable(blok)}
       data-testid="storyblok-event-directory-container"
-      className="min-h-screen w-full bg-[#ffffff] text-[#434343]"
+      className="bg-background min-h-screen w-full text-[#434343]"
     >
       {/* Top Header Clearance Bar matching BlogArticleContent canonical layout */}
       <div
-        className="h-[70px] w-full border-b border-[#9CABC7] bg-[#ffffff] lg:h-[124px]"
+        className="bg-background border-border h-[70px] w-full border-b lg:h-[124px]"
         aria-hidden="true"
       />
 

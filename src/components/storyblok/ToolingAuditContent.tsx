@@ -247,11 +247,11 @@ export const ToolingAuditContent: React.FC<ToolingAuditContentProps> = ({ blok }
     <div
       {...storyblokEditable(blok)}
       data-testid="storyblok-tooling-audit-container"
-      className="min-h-screen w-full bg-[#ffffff] text-[#434343]"
+      className="bg-background min-h-screen w-full text-[#434343]"
     >
       {/* Top Header Clearance Bar matching BlogArticleContent & EventDirectoryContent */}
       <div
-        className="h-[70px] w-full border-b border-[#9CABC7] bg-[#ffffff] lg:h-[124px]"
+        className="bg-background border-border h-[70px] w-full border-b lg:h-[124px]"
         aria-hidden="true"
       />
 

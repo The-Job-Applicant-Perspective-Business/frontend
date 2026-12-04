@@ -78,11 +78,11 @@ export const ResourceHubContent: React.FC<ResourceHubContentProps> = ({ blok }) 
     <div
       {...storyblokEditable(blok)}
       data-testid="storyblok-resource-hub-container"
-      className="min-h-screen w-full bg-[#ffffff] text-[#434343]"
+      className="bg-background min-h-screen w-full text-[#434343]"
     >
       {/* Top Header Clearance Bar matching canonical subpage layout */}
       <div
-        className="h-[70px] w-full border-b border-[#9CABC7] bg-[#ffffff] lg:h-[124px]"
+        className="bg-background border-border h-[70px] w-full border-b lg:h-[124px]"
         aria-hidden="true"
       />
 
