@@ -94,7 +94,7 @@ export const BlogArticleContent: React.FC<BlogArticleContentProps> = ({ blok, st
   return (
     <div className="relative w-full bg-white text-[#171717]">
       {/* Top Header Clearance Bar matching live layout */}
-      <div className="layout-background h-[70px] w-full border-b-[1px] border-b-[#9CABC7] lg:h-[124px]">
+      <div className="bg-background border-border h-[70px] w-full border-b lg:h-[124px]">
         <div className="flex w-full items-center justify-center bg-transparent px-[5vw] pt-[145px] lg:pt-[124px]" />
       </div>
 

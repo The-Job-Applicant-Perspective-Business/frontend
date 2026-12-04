@@ -242,7 +242,7 @@ export const BlogListingContent: React.FC<BlogListingContentProps> = ({ blok }) 
   return (
     <article {...storyblokEditable(blok)} className="relative w-full bg-white">
       {/* 1. Header Banner matching live HTML */}
-      <div className="layout-background h-full w-full border-b-[1px] border-b-[#9CABC7] px-[5vw]">
+      <div className="bg-background border-border h-full w-full border-b px-[5vw]">
         <div className="bg-transparent pt-[71.5px] md:pt-[125px] lg:pt-[124px]">
           <div className="mt-[30px] mb-[24px] flex flex-col gap-[8px] md:mb-[64px] lg:mt-[64px] lg:flex-row lg:gap-[5vw]">
             <h1 className="w-full text-[24px] font-semibold text-[#121212] sm:text-[32px] md:text-[48px] md:leading-[62px]">
