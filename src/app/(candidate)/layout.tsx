@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Script from 'next/script';
 import StoryblokProvider from '@/components/storyblok/StoryblokProvider';
 import { MainHeader } from '@/components/layout/MainHeader';
 import { MainFooter } from '@/components/layout/MainFooter';
@@ -7,7 +8,12 @@ interface CandidateLayoutProps {
   children: React.ReactNode;
 }
 
+const GA_MEASUREMENT_ID = (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-NVSJZNN10E').trim();
+const IS_FIXTURE_BUILD = process.env.USE_STORYBLOK_FIXTURES === 'true';
+
 const CandidateLayout = ({ children }: CandidateLayoutProps) => {
+  const enableAnalytics = Boolean(GA_MEASUREMENT_ID) && !IS_FIXTURE_BUILD;
+
   return (
     <>
       {/* WCAG 2.2 SC 2.4.1: Accessible Skip to Content Landmark */}
@@ -28,6 +34,23 @@ const CandidateLayout = ({ children }: CandidateLayoutProps) => {
           <MainFooter />
         </div>
       </StoryblokProvider>
+
+      {enableAnalytics && (
+        <>
+          <Script
+            src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_MEASUREMENT_ID)}`}
+            strategy="afterInteractive"
+          />
+          <Script id="tjap-ga4-init" strategy="afterInteractive">
+            {`
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){window.dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', '${GA_MEASUREMENT_ID}', { page_path: window.location.pathname });
+            `}
+          </Script>
+        </>
+      )}
     </>
   );
 };
