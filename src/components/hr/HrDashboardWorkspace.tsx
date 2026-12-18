@@ -20,6 +20,7 @@ import {
 import { useHrAuth } from './HrAuthProvider';
 import { INITIAL_HR_JOB_FILTERS, useHrJobContext, type HrJobFilterValues } from './JobProvider';
 import { HR_TOKEN_STORAGE_KEY, HR_USER_STORAGE_KEY } from '@/lib/api/hrSession';
+import { HrJobDrawer } from './HrJobDrawer';
 
 export interface HrJobPosting {
   _id: string;
@@ -68,12 +69,13 @@ export const HrDashboardWorkspace = () => {
   const searchParams = useSearchParams();
   const { user, isLoading: isAuthLoading } = useHrAuth();
   const {
+    selectedJobId,
+    setSelectedJobId,
     filterValues,
     setFilterValues,
     filtersApplied,
     setFiltersApplied,
     resetFilters,
-    setSelectedJobId,
   } = useHrJobContext();
 
   const activeTab: 'approved' | 'pending' =
@@ -91,6 +93,11 @@ export const HrDashboardWorkspace = () => {
   const [isJobsLoading, setIsJobsLoading] = useState(true);
   const [jobsError, setJobsError] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+
+  const selectedJob = useMemo(
+    () => jobs.find((item) => item._id === selectedJobId) ?? null,
+    [jobs, selectedJobId],
+  );
 
   // Redirect unauthenticated sessions to /login once HrAuthProvider finishes hydrating
   useEffect(() => {
@@ -823,6 +830,14 @@ export const HrDashboardWorkspace = () => {
           </div>
         </main>
       </div>
+
+      <HrJobDrawer
+        key={selectedJobId || 'closed'}
+        selectedJobId={selectedJobId}
+        selectedJob={selectedJob}
+        onClose={() => setSelectedJobId('')}
+        onMutated={fetchJobs}
+      />
     </div>
   );
 };

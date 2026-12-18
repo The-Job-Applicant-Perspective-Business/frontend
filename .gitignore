@@ -52,3 +52,6 @@ next-env.d.ts
 /playwright/.cache/
 /.auth/
 /qa-agent/@quarantine/
+
+# Generated Playwright JSON report (contains local env)
+qa-agent/docs/sentinel-catch-report.json

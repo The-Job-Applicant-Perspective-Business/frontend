@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { HrAuthProvider } from '@/components/hr/HrAuthProvider';
 
 export const metadata: Metadata = {
   title: {
@@ -19,7 +20,9 @@ interface HrLayoutProps {
 
 const HrLayout = ({ children }: HrLayoutProps) => {
   return (
-    <div className="min-h-screen w-full bg-[#F8FAFC] text-[#111827] antialiased">{children}</div>
+    <div className="min-h-screen w-full bg-[#F8FAFC] text-[#111827] antialiased">
+      <HrAuthProvider>{children}</HrAuthProvider>
+    </div>
   );
 };
 
