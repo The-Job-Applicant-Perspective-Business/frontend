@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -95,6 +95,7 @@ export const HrCreateAccountForm = ({ logoSrc = '/logosm.svg' }: HrCreateAccount
   const [nextRowSeed, setNextRowSeed] = useState(1);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const inFlightRef = useRef(false);
 
   const passwordChecks = {
     length: password.length >= 8,
@@ -272,6 +273,7 @@ export const HrCreateAccountForm = ({ logoSrc = '/logosm.svg' }: HrCreateAccount
 
   const handleSaveSocialLinks = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (inFlightRef.current) return;
     setErrorMessage(null);
 
     const populatedRows = socialLinks.filter(
@@ -326,6 +328,7 @@ export const HrCreateAccountForm = ({ logoSrc = '/logosm.svg' }: HrCreateAccount
       return;
     }
 
+    inFlightRef.current = true;
     setIsSubmitting(true);
     try {
       const apiBaseUrl = getApiBaseUrl();
@@ -379,6 +382,7 @@ export const HrCreateAccountForm = ({ logoSrc = '/logosm.svg' }: HrCreateAccount
         error instanceof Error ? error.message : 'Unable to save company social links right now.',
       );
     } finally {
+      inFlightRef.current = false;
       setIsSubmitting(false);
     }
   };
