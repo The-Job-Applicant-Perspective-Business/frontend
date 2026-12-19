@@ -134,3 +134,13 @@
     border-radius: 2px;
   }
 }
+
+/* Pilot UX Rule (stricter than WCAG 2.2 AA / Section 508): explicit pointer cursor on interactive elements */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  a[href] {
+    cursor: pointer;
+  }
+}
