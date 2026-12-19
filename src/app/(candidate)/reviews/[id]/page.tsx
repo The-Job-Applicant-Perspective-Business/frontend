@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Building2, MapPin, Users, Star, Calendar, Clock, Globe } from 'lucide-react';
 
+import { CandidateReviewDrawer } from '@/components/blocks/CandidateReviewDrawer';
+
 interface CompanyDetail {
   _id: string;
   companyName: string;
@@ -56,6 +58,7 @@ const CandidateCompanyReviewsPage = () => {
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isFeedbackDrawerOpen, setIsFeedbackDrawerOpen] = useState(false);
 
   const backHref = useMemo(() => {
     const query = searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : '';
@@ -134,7 +137,7 @@ const CandidateCompanyReviewsPage = () => {
         className="border-border bg-background w-full border-b"
       >
         <div className="mx-auto w-full max-w-7xl px-[5vw] pt-[124px] pb-[48px] md:pb-[64px] lg:pt-[145px]">
-          <div className="mb-8">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
             <Link
               href={backHref}
               className="inline-flex min-h-11 items-center gap-2 rounded-[8px] border border-[#9CABC7] bg-white px-4 py-2 text-sm font-semibold text-[#0D3276] transition-colors hover:bg-[#E7EBF1] focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:outline-none"
@@ -142,6 +145,16 @@ const CandidateCompanyReviewsPage = () => {
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Back to Hiring Feedback</span>
             </Link>
+
+            {!loading && !error && company && (
+              <button
+                type="button"
+                onClick={() => setIsFeedbackDrawerOpen(true)}
+                className="inline-flex min-h-11 items-center justify-center rounded-[8px] bg-[#0D3276] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#36558D] focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:outline-none"
+              >
+                Leave feedback
+              </button>
+            )}
           </div>
 
           {loading ? (
@@ -287,6 +300,12 @@ const CandidateCompanyReviewsPage = () => {
           )}
         </section>
       )}
+      <CandidateReviewDrawer
+        isOpen={isFeedbackDrawerOpen}
+        companyId={company?._id ?? ''}
+        companyName={company?.companyName ?? ''}
+        onClose={() => setIsFeedbackDrawerOpen(false)}
+      />
     </div>
   );
 };
