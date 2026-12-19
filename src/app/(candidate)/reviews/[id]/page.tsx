@@ -66,7 +66,7 @@ const CandidateCompanyReviewsPage = () => {
             headers: { Accept: 'application/json' },
           }),
           fetch(
-            `${API_BASE_URL}/api/v1/reviews?companyId=${encodeURIComponent(companyId)}&status[]=approved&limit=100`,
+            `${API_BASE_URL}/api/v1/reviews?companyId=${encodeURIComponent(companyId)}&status[]=active&limit=100`,
             { headers: { Accept: 'application/json' } },
           ),
         ]);
