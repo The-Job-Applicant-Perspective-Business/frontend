@@ -85,7 +85,7 @@ export const AdminReviewsWorkspace = () => {
       url.searchParams.set('limit', '50');
 
       const statuses =
-        activeTab === 'approved' ? ['active', 'inactive'] : ['pending', 'pending_new_company'];
+        activeTab === 'approved' ? ['active', 'inactive'] : ['pending', 'pending-new-company'];
       statuses.forEach((st) => url.searchParams.append('status', st));
 
       if (debouncedSearch) {
@@ -514,7 +514,7 @@ export const AdminReviewsWorkspace = () => {
                 </button>
 
                 {(selectedReview.status === 'pending' ||
-                  selectedReview.status === 'pending_new_company') && (
+                  selectedReview.status === 'pending-new-company') && (
                   <>
                     <button
                       type="button"
