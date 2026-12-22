@@ -528,13 +528,6 @@ const ReviewTabPanel = ({
           </button>
         )}
       </div>
-      <button
-        type="button"
-        onClick={onOpenFeedbackDrawer}
-        className="inline-flex min-h-[54px] shrink-0 items-center justify-center rounded-[8px] bg-[#0D3276] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#36558D] focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:outline-none"
-      >
-        Leave feedback
-      </button>
     </div>
 
     <div aria-live="polite" className="mt-8">
@@ -559,17 +552,24 @@ const ReviewTabPanel = ({
           ))}
         </div>
       ) : (
-        <div className="py-12 text-center">
+        <div className="flex flex-col items-center gap-3 py-12 text-center">
           <p className="text-lg font-bold text-[#0D3276]">No matching company reviews found</p>
           {companySearchQuery && (
             <button
               type="button"
               onClick={() => setCompanySearchQuery('')}
-              className="mt-2 text-sm font-semibold text-[#0D3276] hover:underline focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:outline-none"
+              className="text-sm font-semibold text-[#0D3276] hover:underline focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:outline-none"
             >
               Clear company search
             </button>
           )}
+          <button
+            type="button"
+            onClick={onOpenFeedbackDrawer}
+            className="inline-flex min-h-11 items-center justify-center rounded-[8px] bg-[#0D3276] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#36558D] focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:outline-none"
+          >
+            Add a Company
+          </button>
         </div>
       )}
     </div>
