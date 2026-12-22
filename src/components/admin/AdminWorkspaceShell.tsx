@@ -5,7 +5,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Bell,
   Briefcase,
   Building2,
   LayoutDashboard,
@@ -18,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAdminAuth } from './AdminAuthProvider';
 import { getAdminApiBaseUrl, getStoredAdminToken } from '@/lib/api/adminSession';
+import { NotificationBell } from '@/components/ui/NotificationBell';
 
 interface AdminWorkspaceShellProps {
   pageTitle: string;
@@ -51,7 +51,6 @@ export const AdminWorkspaceShell = ({ pageTitle, children }: AdminWorkspaceShell
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
 
   const normalizedPath = pathname.startsWith('/admin') ? pathname.slice(6) || '/' : pathname;
 
@@ -62,36 +61,6 @@ export const AdminWorkspaceShell = ({ pageTitle, children }: AdminWorkspaceShell
       router.replace('/login');
     }
   }, [isAuthLoading, user, router]);
-
-  useEffect(() => {
-    const token = getStoredAdminToken();
-    if (!token) return;
-
-    const loadUnreadCount = async () => {
-      try {
-        const apiBaseUrl = getAdminApiBaseUrl();
-        const response = await fetch(`${apiBaseUrl}/api/v1/notifications/unread-count`, {
-          headers: {
-            Accept: 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        if (!response.ok) return;
-        const payload = (await response.json().catch(() => null)) as {
-          data?: number | { count?: number };
-        } | null;
-        if (typeof payload?.data === 'number') {
-          setUnreadCount(payload.data);
-        } else if (payload?.data && typeof payload.data.count === 'number') {
-          setUnreadCount(payload.data.count);
-        }
-      } catch {
-        // Non-blocking notification counter
-      }
-    };
-
-    void loadUnreadCount();
-  }, []);
 
   const isNavItemActive = (item: AdminNavItem): boolean => {
     if (item.href === '/') {
@@ -250,20 +219,7 @@ export const AdminWorkspaceShell = ({ pageTitle, children }: AdminWorkspaceShell
           <h1 className="text-2xl font-bold text-[#121212]">{pageTitle}</h1>
 
           <div className="flex items-center gap-4">
-            <button
-              type="button"
-              aria-label={
-                unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'
-              }
-              className="relative rounded-lg p-2 text-[#434343] hover:bg-[#F1F5F9] hover:text-[#0D3276] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D3276]"
-            >
-              <Bell className="h-5 w-5" aria-hidden="true" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0D3276] px-1 text-[10px] font-bold text-white">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
+            <NotificationBell apiBaseUrl={getAdminApiBaseUrl()} token={getStoredAdminToken()} />
 
             <span aria-hidden="true" className="text-2xl text-[#D9D9D9]">
               |
