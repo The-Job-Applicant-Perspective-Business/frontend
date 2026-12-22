@@ -180,6 +180,7 @@ export const CandidateReviewDrawer = ({
       if (onSubmitted) {
         await onSubmitted();
       }
+      onClose();
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Unable to submit feedback right now.');
     } finally {
