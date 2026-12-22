@@ -5,7 +5,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  Bell,
   Briefcase,
   FileText,
   ListFilter,
@@ -21,6 +20,7 @@ import { useHrAuth } from './HrAuthProvider';
 import { INITIAL_HR_JOB_FILTERS, useHrJobContext, type HrJobFilterValues } from './JobProvider';
 import { HR_TOKEN_STORAGE_KEY, HR_USER_STORAGE_KEY } from '@/lib/api/hrSession';
 import { HrJobDrawer } from './HrJobDrawer';
+import { NotificationBell } from '@/components/ui/NotificationBell';
 
 export interface HrJobPosting {
   _id: string;
@@ -92,7 +92,6 @@ export const HrDashboardWorkspace = () => {
   const [jobs, setJobs] = useState<HrJobPosting[]>([]);
   const [isJobsLoading, setIsJobsLoading] = useState(true);
   const [jobsError, setJobsError] = useState<string | null>(null);
-  const [unreadCount, setUnreadCount] = useState(0);
 
   const selectedJob = useMemo(
     () => jobs.find((item) => item._id === selectedJobId) ?? null,
@@ -192,37 +191,6 @@ export const HrDashboardWorkspace = () => {
   useEffect(() => {
     void Promise.resolve().then(fetchJobs);
   }, [fetchJobs]);
-
-  useEffect(() => {
-    const token =
-      typeof window !== 'undefined' ? window.localStorage.getItem(HR_TOKEN_STORAGE_KEY) : null;
-    if (!token) return;
-
-    const loadUnreadCount = async () => {
-      try {
-        const apiBaseUrl = getApiBaseUrl();
-        const response = await fetch(`${apiBaseUrl}/api/v1/notifications/unread-count`, {
-          headers: {
-            Accept: 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        if (!response.ok) return;
-        const payload = (await response.json().catch(() => null)) as {
-          data?: number | { count?: number };
-        } | null;
-        if (typeof payload?.data === 'number') {
-          setUnreadCount(payload.data);
-        } else if (payload?.data && typeof payload.data.count === 'number') {
-          setUnreadCount(payload.data.count);
-        }
-      } catch {
-        // Non-blocking telemetry badge
-      }
-    };
-
-    void loadUnreadCount();
-  }, []);
 
   const handleTabChange = (nextTab: 'approved' | 'pending') => {
     const params = new URLSearchParams(searchParams.toString());
@@ -401,20 +369,14 @@ export const HrDashboardWorkspace = () => {
           <h1 className="text-2xl font-bold text-[#121212]">My job postings</h1>
 
           <div className="flex items-center gap-4">
-            <button
-              type="button"
-              aria-label={
-                unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'
+            <NotificationBell
+              apiBaseUrl={getApiBaseUrl()}
+              token={
+                typeof window !== 'undefined'
+                  ? window.localStorage.getItem(HR_TOKEN_STORAGE_KEY)
+                  : null
               }
-              className="relative rounded-lg p-2 text-[#434343] hover:bg-[#F1F5F9] hover:text-[#0D3276] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D3276]"
-            >
-              <Bell className="h-5 w-5" aria-hidden="true" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0D3276] px-1 text-[10px] font-bold text-white">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
+            />
 
             <span aria-hidden="true" className="text-2xl text-[#D9D9D9]">
               |
