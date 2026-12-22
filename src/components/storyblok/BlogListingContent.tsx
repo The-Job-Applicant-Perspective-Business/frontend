@@ -163,60 +163,66 @@ export const BlogListingContent: React.FC<BlogListingContentProps> = ({ blok }) 
     const source =
       blok.Articles && blok.Articles.length > 0 ? blok.Articles : DEFAULT_LISTING_ARTICLES;
 
-    return source.map((item) => {
-      const title =
-        item.Heading ||
-        item.Title ||
-        item.title ||
-        item.name ||
-        item.content?.Heading ||
-        'Untitled Investigation';
+    return source
+      .map((item) => {
+        const title =
+          item.Heading ||
+          item.Title ||
+          item.title ||
+          item.name ||
+          item.content?.Heading ||
+          'Untitled Investigation';
 
-      const description =
-        item.SubHeading ||
-        item.description ||
-        item.Description ||
-        item.subtitle ||
-        item.content?.SubHeading ||
-        '';
+        const description =
+          item.SubHeading ||
+          item.description ||
+          item.Description ||
+          item.subtitle ||
+          item.content?.SubHeading ||
+          '';
 
-      const author =
-        item.WrittenBy || item.Author || item.content?.WrittenBy || 'Sarah Springsteen Trumble';
+        const author =
+          item.WrittenBy || item.Author || item.content?.WrittenBy || 'Sarah Springsteen Trumble';
 
-      const rawDate =
-        item.date || item.published_at || item.first_published_at || 'Recently Published';
+        const rawDate =
+          item.date || item.published_at || item.first_published_at || 'Recently Published';
 
-      const formattedDate =
-        rawDate.includes('T') || rawDate.includes('-')
-          ? new Date(rawDate).toLocaleDateString('en-US', {
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-            })
-          : rawDate;
+        const formattedDate =
+          rawDate.includes('T') || rawDate.includes('-')
+            ? new Date(rawDate).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+              })
+            : rawDate;
 
-      const imageSrc =
-        item.Image?.filename ||
-        item.image?.filename ||
-        (typeof item.image === 'string' ? item.image : '') ||
-        item.content?.Image?.filename ||
-        '';
+        const imageSrc =
+          item.Image?.filename ||
+          item.image?.filename ||
+          (typeof item.image === 'string' ? item.image : '') ||
+          item.content?.Image?.filename ||
+          '';
 
-      const tags = item.tags || item.tag_list || item.content?.tag_list || ['Research'];
+        const tags = item.tags || item.tag_list || item.content?.tag_list || ['Research'];
 
-      const slug = item.slug || '';
+        const slug = item.slug || '';
 
-      return {
-        id: item._uid || item.id || slug,
-        title,
-        description,
-        author,
-        date: formattedDate,
-        imageSrc,
-        tags,
-        slug,
-      };
-    });
+        const parsedTimestamp = Date.parse(rawDate);
+        const sortTimestamp = Number.isNaN(parsedTimestamp) ? 0 : parsedTimestamp;
+
+        return {
+          id: item._uid || item.id || slug,
+          title,
+          description,
+          author,
+          date: formattedDate,
+          sortTimestamp,
+          imageSrc,
+          tags,
+          slug,
+        };
+      })
+      .sort((a, b) => b.sortTimestamp - a.sortTimestamp);
   }, [blok.Articles]);
 
   // Filter articles based on active pill
