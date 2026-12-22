@@ -108,6 +108,41 @@ export const HrJobDrawer = ({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [locationOptions, setLocationOptions] = useState<string[]>([]);
+
+  useEffect(() => {
+    const query = form.jobLocation.trim();
+    if (form.workPlaceType !== 'onsite' || query.length < 2) {
+      return;
+    }
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const apiBaseUrl = (process.env.NEXT_PUBLIC_TJAP_API_URL ?? '').trim().replace(/\/+$/, '');
+        const url = new URL(`${apiBaseUrl}/api/v1/location/search`, window.location.origin);
+        url.searchParams.set('country', 'United States(US)');
+        url.searchParams.set('select', 'city');
+        url.searchParams.set('page', '1');
+        url.searchParams.set('limit', '200');
+        url.searchParams.set('search', query);
+
+        const response = await fetch(url.toString(), {
+          headers: { Accept: 'application/json' },
+        });
+        if (!response.ok) return;
+        const payload = (await response.json().catch(() => null)) as {
+          data?: string[];
+        } | null;
+        if (Array.isArray(payload?.data)) {
+          setLocationOptions(payload.data);
+        }
+      } catch {
+        // Non-blocking location suggestions
+      }
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [form.workPlaceType, form.jobLocation]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -518,14 +553,20 @@ export const HrJobDrawer = ({
                   <input
                     id="hr-job-location"
                     type="text"
+                    list="hr-location-options"
                     required
-                    placeholder="City, State"
+                    placeholder="Start typing city (e.g. Midland, Michigan)"
                     value={form.jobLocation}
                     onChange={(event) =>
                       setForm((prev) => ({ ...prev, jobLocation: event.target.value }))
                     }
                     className="h-11 w-full rounded-lg border border-[#D0D9E9] px-3 text-sm text-[#111827] placeholder:text-[#595959]"
                   />
+                  <datalist id="hr-location-options">
+                    {locationOptions.map((loc) => (
+                      <option key={loc} value={loc} />
+                    ))}
+                  </datalist>
                 </div>
               )}
 
