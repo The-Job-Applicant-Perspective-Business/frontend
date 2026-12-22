@@ -448,7 +448,7 @@ const CompanyCard = ({
   return (
     <Link
       href={`/reviews/${company._id}?search=${encodeURIComponent(companySearchQuery)}`}
-      className="group block rounded-xl border border-[#E7EBF1] bg-white p-6 shadow-sm transition-all hover:border-[#0D3276] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:outline-none"
+      className="group flex h-full min-w-0 flex-col rounded-xl border border-[#E7EBF1] bg-white p-5 shadow-sm transition-all hover:border-[#0D3276] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:outline-none"
     >
       <div className="flex flex-col-reverse justify-between gap-1 sm:flex-row sm:items-center">
         <h3 className="text-xl font-bold text-[#121212] transition-colors group-hover:text-[#0D3276]">
@@ -542,7 +542,7 @@ const ReviewTabPanel = ({
           <p className="text-base font-semibold text-red-700">{companiesError}</p>
         </div>
       ) : filteredCompanies.length > 0 ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4">
           {filteredCompanies.map((company) => (
             <CompanyCard
               key={company._id}
@@ -712,7 +712,7 @@ export const TabbedInterface = ({
           if (reviewDiff !== 0) return reviewDiff;
           return (a.companyName || '').localeCompare(b.companyName || '');
         })
-        .slice(0, 15);
+        .slice(0, 20);
     }
     return allCompanies
       .filter((company) => {
