@@ -91,6 +91,93 @@ const getCandidateSlugs = (slugSegments: string[]): string[] => {
   return Array.from(new Set([subSlug, `blog/${subSlug}`, rawPath, `pages/${rawPath}`]));
 };
 
+const BLOG_LIST_COMPONENTS = new Set(['Blog List', 'blog_list', 'Home Content', 'home_content']);
+const BLOG_ARTICLE_COMPONENTS = new Set(['Blog Content', 'blog-content', 'blog_article']);
+
+const attachBlogListingArticles = async (
+  story: ISbStoryData,
+  storyblokApi: ReturnType<typeof getStoryblokApi>,
+  version: 'draft' | 'published',
+): Promise<ISbStoryData> => {
+  const content = (story.content ?? {}) as Record<string, unknown>;
+  const componentName = String(content.component ?? '');
+
+  if (!BLOG_LIST_COMPONENTS.has(componentName)) {
+    return story;
+  }
+
+  if (Array.isArray(content.Articles) && content.Articles.length > 0) {
+    return story;
+  }
+
+  try {
+    const listResponse = await storyblokApi.get('cdn/stories', {
+      starts_with: 'blog/',
+      is_startpage: false,
+      version,
+      cv: version === 'draft' ? Date.now() : undefined,
+      per_page: 100,
+    });
+
+    const rawStories = listResponse?.data?.stories as ISbStoryData[] | undefined;
+    if (!Array.isArray(rawStories) || rawStories.length === 0) {
+      return story;
+    }
+
+    const articles = rawStories
+      .filter((item) => {
+        const fullSlug = String(item.full_slug ?? '').toLowerCase();
+        const itemComponent = String(
+          (item.content as Record<string, unknown> | undefined)?.component ?? '',
+        );
+        if (EXCLUDED_SLUGS.has(fullSlug)) return false;
+        if (itemComponent && !BLOG_ARTICLE_COMPONENTS.has(itemComponent)) return false;
+        return true;
+      })
+      .map((item) => {
+        const cleanSlug = String(item.slug || item.full_slug || '').replace(/^blog\//i, '');
+        return {
+          _uid: String(item.uuid ?? item.id ?? cleanSlug),
+          id: item.id,
+          name: item.name,
+          slug: cleanSlug,
+          published_at: item.published_at,
+          first_published_at: item.first_published_at,
+          tag_list: Array.isArray(item.tag_list) ? item.tag_list : [],
+          content: item.content,
+        };
+      })
+      .sort((a, b) => {
+        const aContent = (a.content ?? {}) as Record<string, unknown>;
+        const bContent = (b.content ?? {}) as Record<string, unknown>;
+        const aRaw = String(
+          aContent.Date || aContent.date || a.published_at || a.first_published_at || '',
+        );
+        const bRaw = String(
+          bContent.Date || bContent.date || b.published_at || b.first_published_at || '',
+        );
+        const aTs = Date.parse(aRaw);
+        const bTs = Date.parse(bRaw);
+        return (Number.isNaN(bTs) ? 0 : bTs) - (Number.isNaN(aTs) ? 0 : aTs);
+      });
+
+    if (articles.length === 0) {
+      return story;
+    }
+
+    return {
+      ...story,
+      content: {
+        ...content,
+        Articles: articles,
+      },
+    } as ISbStoryData;
+  } catch (err) {
+    console.warn('[attachBlogListingArticles] Failed to load blog/ stories:', err);
+    return story;
+  }
+};
+
 const fetchDynamicStory = cache(
   async (slugSegments: string[], isDraft: boolean): Promise<StoryFetchResult> => {
     const rawPath = slugSegments.join('/');
@@ -136,10 +223,15 @@ const fetchDynamicStory = cache(
               }
 
               const result = safeSanitizeStoryPayload(response);
-              if (!result.success) {
-                return { ok: true, story: response.data.story as unknown as ISbStoryData };
-              }
-              return { ok: true, story: result.data as unknown as ISbStoryData };
+              const baseStory = (result.success
+                ? result.data
+                : response.data.story) as unknown as ISbStoryData;
+              const hydratedStory = await attachBlogListingArticles(
+                baseStory,
+                storyblokApi,
+                version,
+              );
+              return { ok: true, story: hydratedStory };
             }
           } catch (err) {
             lastError = err;
@@ -168,10 +260,11 @@ const fetchDynamicStory = cache(
 
           if (matchedStory) {
             const sanitized = safeSanitizeStoryPayload({ data: { story: matchedStory } });
-            if (!sanitized.success) {
-              return { ok: true, story: matchedStory };
-            }
-            return { ok: true, story: sanitized.data as unknown as ISbStoryData };
+            const baseStory = (sanitized.success
+              ? sanitized.data
+              : matchedStory) as unknown as ISbStoryData;
+            const hydratedStory = await attachBlogListingArticles(baseStory, storyblokApi, version);
+            return { ok: true, story: hydratedStory };
           }
         } catch (searchErr) {
           lastError = searchErr;

@@ -10,6 +10,7 @@ import {
   BlogGrid,
 } from '@/components/blocks';
 import type { LocalJobItem } from '@/components/blocks/LocalJobsGrid';
+import type { BlogItem } from '@/components/blocks/BlogGrid';
 
 interface StoryblokJobBoardItem {
   _uid: string;
@@ -22,6 +23,34 @@ interface StoryblokAsset {
   id?: number;
   filename?: string;
   alt?: string;
+  [key: string]: unknown;
+}
+
+interface StoryblokArticleSummary {
+  _uid?: string;
+  id?: number | string;
+  name?: string;
+  slug?: string;
+  published_at?: string;
+  first_published_at?: string;
+  tag_list?: string[];
+  content?: {
+    Heading?: string;
+    heading?: string;
+    Title?: string;
+    title?: string;
+    SubHeading?: string;
+    subheading?: string;
+    Subtitle?: string;
+    subtitle?: string;
+    WrittenBy?: string;
+    Author?: string;
+    Date?: string;
+    date?: string;
+    Image?: StoryblokAsset;
+    image?: StoryblokAsset;
+    [key: string]: unknown;
+  };
   [key: string]: unknown;
 }
 
@@ -41,6 +70,7 @@ export interface HomeContentProps {
     JobBoard?: StoryblokJobBoardItem[];
     BlogSectionTitle?: string;
     BlogSectionDescription?: string;
+    Articles?: StoryblokArticleSummary[];
     [key: string]: unknown;
   };
 }
@@ -60,6 +90,36 @@ export const HomeContent = ({ blok }: HomeContentProps) => {
 
   const mobileBanner = resolveAssetUrl(blok.BannerMobile);
   const desktopBanner = resolveAssetUrl(blok.BannerDesktop);
+
+  const latestPosts: BlogItem[] | undefined =
+    Array.isArray(blok.Articles) && blok.Articles.length > 0
+      ? blok.Articles.map((item) => {
+          const c = item.content ?? {};
+          const rawDate = c.Date || c.date || item.published_at || item.first_published_at || '';
+          const parsedTs = Date.parse(rawDate);
+          const formattedDate =
+            rawDate && !Number.isNaN(parsedTs)
+              ? new Date(parsedTs).toLocaleDateString('en-US', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                })
+              : 'Recently Published';
+          const tags =
+            Array.isArray(item.tag_list) && item.tag_list.length > 0 ? item.tag_list : ['Research'];
+
+          return {
+            id: String(item._uid ?? item.id ?? item.slug ?? ''),
+            title: c.Heading || c.heading || c.Title || c.title || item.name || 'Untitled',
+            subtitle: c.SubHeading || c.subheading || c.Subtitle || c.subtitle || '',
+            author: c.WrittenBy || c.Author || 'Sarah Springsteen Trumble',
+            date: formattedDate,
+            imageSrc: c.Image?.filename || c.image?.filename || '',
+            slug: item.slug || '',
+            tags,
+          };
+        })
+      : undefined;
 
   return (
     <div
@@ -100,7 +160,12 @@ export const HomeContent = ({ blok }: HomeContentProps) => {
 
       {/* 6. Blog / Research Insights */}
       {blok.BlogSectionTitle && (
-        <BlogGrid title={blok.BlogSectionTitle} description={blok.BlogSectionDescription} />
+        <BlogGrid
+          title={blok.BlogSectionTitle}
+          description={blok.BlogSectionDescription}
+          posts={latestPosts}
+          limit={3}
+        />
       )}
 
       {/* 7. Fallback Container for Future Modular Storyblok Bloks */}
