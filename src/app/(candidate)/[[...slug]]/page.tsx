@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import type { Metadata } from 'next';
 import { draftMode } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -12,7 +13,7 @@ import {
 } from '@/lib/dto/storyblok/storyblokErrorHandler';
 import { sanitizeSlugSegments, sanitizeSearchParams } from '@/lib/security/sanitizeParams';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 type DynamicPageProps = {
   params: Promise<{ slug?: string[] }>;
@@ -25,7 +26,36 @@ interface StoryFetchResult {
   report?: StoryblokErrorReport | null;
 }
 
-const SYSTEM_SLUG_PREFIXES = ['.well-known', 'favicon.ico', 'robots.txt', 'sitemap.xml'];
+const SYSTEM_SLUG_PREFIXES = [
+  '.well-known',
+  'favicon.ico',
+  'robots.txt',
+  'sitemap.xml',
+  'wp-admin',
+  'wp-login',
+  'xmlrpc',
+  '.env',
+  '.git',
+  'cgi-bin',
+  'phpmyadmin',
+  'adminer',
+];
+
+const SCANNER_EXTENSION_REGEX =
+  /\.(?:php\d?|asp|aspx|jsp|cgi|env|git|sql|bak|old|ini|conf|sh|yml|yaml|zip|tar|gz)$/i;
+
+const isScannerOrSystemPath = (rawPath: string): boolean => {
+  const lower = rawPath.toLowerCase();
+  if (
+    SYSTEM_SLUG_PREFIXES.some((prefix) => lower.startsWith(prefix) || lower.includes('/' + prefix))
+  ) {
+    return true;
+  }
+  if (SCANNER_EXTENSION_REGEX.test(lower)) {
+    return true;
+  }
+  return false;
+};
 
 const EXCLUDED_SLUGS = new Set([
   'michael-smith-who-',
@@ -178,116 +208,128 @@ const attachBlogListingArticles = async (
   }
 };
 
-const fetchDynamicStory = cache(
-  async (slugSegments: string[], isDraft: boolean): Promise<StoryFetchResult> => {
-    const rawPath = slugSegments.join('/');
-    if (
-      SYSTEM_SLUG_PREFIXES.some((prefix) => rawPath.startsWith(prefix)) ||
-      EXCLUDED_SLUGS.has(rawPath.toLowerCase())
-    ) {
-      return { ok: false, report: null };
-    }
+const fetchDynamicStoryUncached = async (
+  slugSegments: string[],
+  isDraft: boolean,
+): Promise<StoryFetchResult> => {
+  const rawPath = slugSegments.join('/');
+  if (isScannerOrSystemPath(rawPath) || EXCLUDED_SLUGS.has(rawPath.toLowerCase())) {
+    return { ok: false, report: null };
+  }
 
-    const context = { operation: 'fetchDynamicStory', slug: rawPath };
+  const context = { operation: 'fetchDynamicStory', slug: rawPath };
 
-    const configIssue = getStoryblokConfigIssue();
-    if (configIssue) {
-      const report = handleStoryblokError(new Error(configIssue), {
-        context,
-        category: 'CONFIG',
-      });
-      return { ok: false, report };
-    }
+  const configIssue = getStoryblokConfigIssue();
+  if (configIssue) {
+    const report = handleStoryblokError(new Error(configIssue), {
+      context,
+      category: 'CONFIG',
+    });
+    return { ok: false, report };
+  }
 
-    const candidateSlugs = getCandidateSlugs(slugSegments);
-    const versionsToTry = isDraft ? (['draft', 'published'] as const) : (['published'] as const);
+  const candidateSlugs = getCandidateSlugs(slugSegments);
+  const versionsToTry = isDraft ? (['draft', 'published'] as const) : (['published'] as const);
 
-    try {
-      initStoryblok();
-      const storyblokApi = getStoryblokApi();
-      let lastError: unknown = null;
+  try {
+    initStoryblok();
+    const storyblokApi = getStoryblokApi();
+    let lastError: unknown = null;
 
-      for (const version of versionsToTry) {
-        for (const candidate of candidateSlugs) {
-          try {
-            const response = await storyblokApi.get(`cdn/stories/${candidate}`, {
-              version,
-              cv: version === 'draft' ? Date.now() : undefined,
-              resolve_relations: '',
-            });
-
-            if (response?.data?.story) {
-              const fullSlug = String(response.data.story.full_slug ?? '').toLowerCase();
-              if (EXCLUDED_SLUGS.has(fullSlug)) {
-                continue;
-              }
-
-              const result = safeSanitizeStoryPayload(response);
-              const baseStory = (result.success
-                ? result.data
-                : response.data.story) as unknown as ISbStoryData;
-              const hydratedStory = await attachBlogListingArticles(
-                baseStory,
-                storyblokApi,
-                version,
-              );
-              return { ok: true, story: hydratedStory };
-            }
-          } catch (err) {
-            lastError = err;
-            const status = extractStatus(err);
-            if (status !== 404) {
-              throw err;
-            }
-          }
-        }
-      }
-
-      const primaryTarget = candidateSlugs[0];
-      for (const version of versionsToTry) {
+    for (const version of versionsToTry) {
+      for (const candidate of candidateSlugs) {
         try {
-          const searchResponse = await storyblokApi.get('cdn/stories', {
-            by_slugs: `*${primaryTarget}*`,
+          const response = await storyblokApi.get(`cdn/stories/${candidate}`, {
             version,
             cv: version === 'draft' ? Date.now() : undefined,
-            per_page: 5,
+            resolve_relations: '',
           });
 
-          const storiesList = searchResponse?.data?.stories as ISbStoryData[] | undefined;
-          const matchedStory = storiesList?.find(
-            (s) => !EXCLUDED_SLUGS.has(String(s.full_slug ?? '').toLowerCase()),
-          );
+          if (response?.data?.story) {
+            const fullSlug = String(response.data.story.full_slug ?? '').toLowerCase();
+            if (EXCLUDED_SLUGS.has(fullSlug)) {
+              continue;
+            }
 
-          if (matchedStory) {
-            const sanitized = safeSanitizeStoryPayload({ data: { story: matchedStory } });
-            const baseStory = (sanitized.success
-              ? sanitized.data
-              : matchedStory) as unknown as ISbStoryData;
+            const result = safeSanitizeStoryPayload(response);
+            const baseStory = (result.success
+              ? result.data
+              : response.data.story) as unknown as ISbStoryData;
             const hydratedStory = await attachBlogListingArticles(baseStory, storyblokApi, version);
             return { ok: true, story: hydratedStory };
           }
-        } catch (searchErr) {
-          lastError = searchErr;
+        } catch (err) {
+          lastError = err;
+          const status = extractStatus(err);
+          if (status !== 404) {
+            throw err;
+          }
         }
       }
-
-      console.error('[fetchDynamicStory] Story not found. Candidates tried:', candidateSlugs);
-
-      const report = handleStoryblokError(lastError ?? new Error(`Story not found: ${rawPath}`), {
-        context: { ...context, status: 404 },
-        category: 'NOT_FOUND',
-      });
-
-      return { ok: false, report };
-    } catch (error) {
-      const status = extractStatus(error);
-      const report = handleStoryblokError(error, {
-        context: { ...context, status },
-        category: status === 404 ? 'NOT_FOUND' : undefined,
-      });
-
-      return { ok: false, report };
     }
+
+    const primaryTarget = candidateSlugs[0];
+    for (const version of versionsToTry) {
+      try {
+        const searchResponse = await storyblokApi.get('cdn/stories', {
+          by_slugs: `*${primaryTarget}*`,
+          version,
+          cv: version === 'draft' ? Date.now() : undefined,
+          per_page: 5,
+        });
+
+        const storiesList = searchResponse?.data?.stories as ISbStoryData[] | undefined;
+        const matchedStory = storiesList?.find(
+          (s) => !EXCLUDED_SLUGS.has(String(s.full_slug ?? '').toLowerCase()),
+        );
+
+        if (matchedStory) {
+          const sanitized = safeSanitizeStoryPayload({ data: { story: matchedStory } });
+          const baseStory = (sanitized.success
+            ? sanitized.data
+            : matchedStory) as unknown as ISbStoryData;
+          const hydratedStory = await attachBlogListingArticles(baseStory, storyblokApi, version);
+          return { ok: true, story: hydratedStory };
+        }
+      } catch (searchErr) {
+        lastError = searchErr;
+      }
+    }
+
+    console.error('[fetchDynamicStory] Story not found. Candidates tried:', candidateSlugs);
+
+    const report = handleStoryblokError(lastError ?? new Error(`Story not found: ${rawPath}`), {
+      context: { ...context, status: 404 },
+      category: 'NOT_FOUND',
+    });
+
+    return { ok: false, report };
+  } catch (error) {
+    const status = extractStatus(error);
+    const report = handleStoryblokError(error, {
+      context: { ...context, status },
+      category: status === 404 ? 'NOT_FOUND' : undefined,
+    });
+
+    return { ok: false, report };
+  }
+};
+
+const fetchPublishedStoryCached = unstable_cache(
+  async (slugKey: string): Promise<StoryFetchResult> => {
+    const slugSegments = slugKey ? slugKey.split('/') : [];
+    return fetchDynamicStoryUncached(slugSegments, false);
+  },
+  ['storyblok-dynamic-story'],
+  { revalidate: 3600, tags: ['storyblok'] },
+);
+
+const fetchDynamicStory = cache(
+  async (slugSegments: string[], isDraft: boolean): Promise<StoryFetchResult> => {
+    if (isDraft) {
+      return fetchDynamicStoryUncached(slugSegments, true);
+    }
+    return fetchPublishedStoryCached(slugSegments.join('/'));
   },
 );
 
