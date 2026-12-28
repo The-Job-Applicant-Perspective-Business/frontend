@@ -2,7 +2,17 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Briefcase, CheckCircle2, Plus, Search, Trash2, Users, X, XCircle } from 'lucide-react';
+import {
+  Briefcase,
+  CheckCircle2,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Users,
+  X,
+  XCircle,
+} from 'lucide-react';
 import { clearAdminSession, getAdminApiBaseUrl, getStoredAdminToken } from '@/lib/api/adminSession';
 import { HrUserSchema, type HrUser } from '@/lib/dto/hrAuth';
 
@@ -15,6 +25,7 @@ interface AdminJobItem {
   jobLocation?: string;
   jobSalaryFrom: number;
   jobSalaryTo: number;
+  jobDescription?: string;
   status: string;
   applicationNumber: number;
   createdAt: string;
@@ -41,6 +52,25 @@ const encodeUtf8Base64 = (rawText: string): string => {
     binary += String.fromCharCode(byte);
   });
   return window.btoa(binary);
+};
+
+const decodeUtf8Base64 = (rawValue?: string): string => {
+  if (!rawValue) return '';
+  try {
+    const binary = window.atob(rawValue);
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    const decoded = new TextDecoder().decode(bytes);
+    return decoded
+      .replace(/<\/p>\s*<p>/gi, '\n\n')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .trim();
+  } catch {
+    return rawValue;
+  }
 };
 
 const formatCurrency = (amount: number): string => {
@@ -91,6 +121,7 @@ export const AdminClassifiedWorkspace = () => {
   const [jobDescription, setJobDescription] = useState('');
   const [drawerError, setDrawerError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [editingJob, setEditingJob] = useState<AdminJobItem | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -280,6 +311,34 @@ export const AdminClassifiedWorkspace = () => {
     }
   };
 
+  const openEditJobDrawer = (job: AdminJobItem) => {
+    setEditingJob(job);
+    setDrawerError(null);
+    setSelectedHrId('');
+    setCompanyName(job.companyName ?? '');
+    setJobTitle(job.jobTitle);
+    setJobType(job.jobType || 'full-time');
+    setWorkPlaceType(job.workPlaceType || 'remote');
+    setJobLocation(job.jobLocation ?? '');
+    setSalaryFrom(String(job.jobSalaryFrom ?? ''));
+    setSalaryTo(String(job.jobSalaryTo ?? ''));
+    setJobDescription(decodeUtf8Base64(job.jobDescription));
+    setCreateDrawerOpen(true);
+  };
+
+  const resetDrawer = () => {
+    setCreateDrawerOpen(false);
+    setEditingJob(null);
+    setDrawerError(null);
+    setSelectedHrId('');
+    setCompanyName('');
+    setJobTitle('');
+    setJobLocation('');
+    setSalaryFrom('');
+    setSalaryTo('');
+    setJobDescription('');
+  };
+
   const handleSelectHr = (hrId: string) => {
     setSelectedHrId(hrId);
     const matched = hrAccounts.find((item) => item._id === hrId);
@@ -293,7 +352,7 @@ export const AdminClassifiedWorkspace = () => {
     const parsedFrom = Number(salaryFrom);
     const parsedTo = Number(salaryTo);
 
-    if (!selectedHrId || !jobTitle.trim() || !jobDescription.trim()) {
+    if ((!editingJob && !selectedHrId) || !jobTitle.trim() || !jobDescription.trim()) {
       setDrawerError('HR account, job title, and job description are required.');
       return;
     }
@@ -314,40 +373,50 @@ export const AdminClassifiedWorkspace = () => {
     setIsCreating(true);
     try {
       const apiBaseUrl = getAdminApiBaseUrl();
-      const response = await fetch(`${apiBaseUrl}${getJobsEndpoint()}`, {
-        method: 'POST',
+      const requestBody: Record<string, unknown> = {
+        jobTitle: jobTitle.trim(),
+        jobType,
+        workPlaceType,
+        jobSalaryFrom: parsedFrom,
+        jobSalaryTo: parsedTo,
+        jobDescription: encodeUtf8Base64(jobDescription),
+      };
+      if (workPlaceType === 'onsite' && jobLocation.trim()) {
+        requestBody.jobLocation = jobLocation.trim();
+      }
+      if (!editingJob) {
+        requestBody.hr = selectedHrId;
+        requestBody.companyName = companyName.trim();
+      }
+
+      const targetUrl = editingJob
+        ? `${apiBaseUrl}${getJobsEndpoint()}/${editingJob._id}`
+        : `${apiBaseUrl}${getJobsEndpoint()}`;
+
+      const response = await fetch(targetUrl, {
+        method: editingJob ? 'PUT' : 'POST',
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          hr: selectedHrId,
-          companyName: companyName.trim(),
-          jobTitle: jobTitle.trim(),
-          jobType,
-          workPlaceType,
-          jobLocation: jobLocation.trim(),
-          jobSalaryFrom: parsedFrom,
-          jobSalaryTo: parsedTo,
-          jobDescription: encodeUtf8Base64(jobDescription),
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       const payload = (await response.json().catch(() => null)) as { message?: string } | null;
       if (!response.ok) {
-        throw new Error(payload?.message ?? 'Unable to create classified job post.');
+        throw new Error(
+          payload?.message ??
+            (editingJob
+              ? 'Unable to update classified job post.'
+              : 'Unable to create classified job post.'),
+        );
       }
 
-      setCreateDrawerOpen(false);
-      setSelectedHrId('');
-      setCompanyName('');
-      setJobTitle('');
-      setJobLocation('');
-      setSalaryFrom('');
-      setSalaryTo('');
-      setJobDescription('');
-      setStatusNotice('Classified job post created.');
+      const savedTitle = jobTitle.trim();
+      const wasEditing = Boolean(editingJob);
+      resetDrawer();
+      setStatusNotice(wasEditing ? `Updated "${savedTitle}".` : 'Classified job post created.');
       await fetchJobs();
     } catch (error) {
       setDrawerError(
@@ -549,6 +618,16 @@ export const AdminClassifiedWorkspace = () => {
 
                     {/* Moderation Controls */}
                     <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => openEditJobDrawer(job)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#0D3276] bg-white px-3.5 py-2 text-xs font-bold text-[#0D3276] hover:bg-[#F1F5F9] disabled:opacity-60"
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                        <span>{job.status === 'pending' ? 'Review / Edit' : 'Edit'}</span>
+                      </button>
+
                       {job.status === 'pending' && (
                         <>
                           <button
@@ -635,11 +714,11 @@ export const AdminClassifiedWorkspace = () => {
           <div className="flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#E7EBF1] pb-4">
               <h2 id="create-job-drawer-title" className="text-xl font-bold text-[#121212]">
-                Create Job Post
+                {editingJob ? 'Review / Edit Job Post' : 'Create Job Post'}
               </h2>
               <button
                 type="button"
-                onClick={() => setCreateDrawerOpen(false)}
+                onClick={resetDrawer}
                 aria-label="Close Create Job Post drawer"
                 className="rounded-lg p-2 text-[#434343] hover:bg-[#F1F5F9]"
               >
@@ -819,7 +898,7 @@ export const AdminClassifiedWorkspace = () => {
               <div className="mt-auto flex justify-end gap-3 border-t border-[#E7EBF1] pt-4">
                 <button
                   type="button"
-                  onClick={() => setCreateDrawerOpen(false)}
+                  onClick={resetDrawer}
                   className="rounded-lg border border-[#595959] bg-white px-4 py-2.5 text-sm font-semibold text-[#374151] hover:bg-[#F1F5F9]"
                 >
                   Cancel
@@ -829,7 +908,13 @@ export const AdminClassifiedWorkspace = () => {
                   disabled={isCreating}
                   className="rounded-lg bg-[#0D3276] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#081F48] disabled:opacity-60"
                 >
-                  {isCreating ? 'Publishing...' : 'Publish Job'}
+                  {isCreating
+                    ? editingJob
+                      ? 'Saving...'
+                      : 'Publishing...'
+                    : editingJob
+                      ? 'Save Changes'
+                      : 'Publish Job'}
                 </button>
               </div>
             </form>
