@@ -132,7 +132,7 @@ export const HomeContent = ({ blok }: HomeContentProps) => {
 
       {/* 2. Classified vs. Hiring Feedback Search Interface */}
       <div className="px-gutter relative z-20 mx-auto w-full max-w-7xl">
-        <TabbedInterface defaultTab="classified" />
+        <TabbedInterface defaultTab="review" />
       </div>
 
       {/* 3. Promotional Dual-Asset Banner */}
