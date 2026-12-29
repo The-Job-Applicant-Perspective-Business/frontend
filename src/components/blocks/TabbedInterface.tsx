@@ -128,7 +128,7 @@ const TabHeader = ({
   <div
     role="tablist"
     aria-label="Search Mode Selection"
-    className="mx-auto flex items-center justify-center gap-[8px] rounded-[8px] border border-[#9CABC7] bg-white p-[4px] shadow-sm"
+    className="mx-auto flex items-center justify-center gap-1 rounded-lg border border-[#9cabc7]/80 bg-white p-1 shadow-sm"
   >
     <button
       type="button"
@@ -137,10 +137,10 @@ const TabHeader = ({
       aria-selected={activeTab === 'classified'}
       aria-controls="tab-content-classified"
       onClick={() => onTabChange('classified')}
-      className={`w-[150px] rounded-[8px] px-[24px] py-[10px] text-[14px] font-bold transition-all focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:outline-none lg:w-[200px] lg:text-[17px] ${
+      className={`min-w-[156px] rounded-md px-6 py-2 text-[14px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:outline-none lg:min-w-[240px] lg:text-[15px] ${
         activeTab === 'classified'
-          ? 'bg-[#0D3276] text-white shadow-md'
-          : 'bg-white text-slate-600 hover:text-slate-900'
+          ? 'bg-[#0d3276] text-white shadow-sm'
+          : 'bg-white text-[#434343] hover:bg-[#e7ebf1]/60 hover:text-[#0d3276]'
       }`}
     >
       Classified
@@ -152,10 +152,10 @@ const TabHeader = ({
       aria-selected={activeTab === 'review'}
       aria-controls="tab-content-review"
       onClick={() => onTabChange('review')}
-      className={`w-[150px] rounded-[8px] px-[24px] py-[10px] text-[14px] font-bold transition-all focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:outline-none lg:w-[200px] lg:text-[17px] ${
+      className={`min-w-[156px] rounded-md px-6 py-2 text-[14px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:outline-none lg:min-w-[240px] lg:text-[15px] ${
         activeTab === 'review'
-          ? 'bg-[#0D3276] text-white shadow-md'
-          : 'bg-white text-slate-600 hover:text-slate-900'
+          ? 'bg-[#0d3276] text-white shadow-sm'
+          : 'bg-white text-[#434343] hover:bg-[#e7ebf1]/60 hover:text-[#0d3276]'
       }`}
     >
       Hiring Feedback
