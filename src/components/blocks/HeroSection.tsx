@@ -37,7 +37,7 @@ export const HeroSection = React.forwardRef<HTMLElement, HeroSectionProps>(
       <section
         ref={ref}
         aria-labelledby="hero-heading"
-        className={`border-border bg-background relative w-full overflow-hidden border-b ${className}`.trim()}
+        className={`relative w-full overflow-hidden border-b border-[#9cabc7] bg-[radial-gradient(ellipse_at_top_right,#e7ebf1_0%,#ffffff_55%,#f4f7fb_100%)] ${className}`.trim()}
         {...props}
       >
         <div className="px-gutter pb-section relative mx-auto flex w-full max-w-7xl items-center justify-center pt-28 sm:pt-32 md:pt-40">
